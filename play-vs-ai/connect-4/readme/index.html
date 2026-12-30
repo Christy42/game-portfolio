@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connect 4 README</title>
+  <link rel="stylesheet" href="../../../site.css">
+</head>
+<body>
+  <header><nav aria-label="Main"><a href="../../../">Game Library</a></nav></header>
+  <main><p><a href="../">Connect 4</a></p><article><h1>Connect 4</h1>
+<p>I built Connect 4 to learn how to create a game AI with a neural network. I wanted to see how a model could learn useful tactics from an opponent and whether it could improve on what that opponent taught it.</p>
+<h2>Play against the trained AI</h2>
+<p>I tested these commands with 64-bit Python 3.12 on Windows. From the repository root in PowerShell, run:</p>
+<pre><code class="language-powershell">python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+.venv/Scripts/python.exe main.py
+</code></pre>
+<p>On macOS or Linux, use <code>python3</code> to create the environment and <code>.venv/bin/python</code> for the other commands. Pick <strong>Player vs Computer</strong> to face the trained AI. The game loads <a href="https://github.com/Christy42/Connect4/blob/HEAD/depth6_student.pt">depth6_student.pt</a> on the CPU. You can play without a GPU or a training run. Use <code>--random</code> or <code>--minimax</code> for a different opponent.</p>
+<h2>Try one decision yourself</h2>
+<p>Red moves next. Which column would you play? Each disc falls to the lowest empty space in its column.</p>
+<pre><code class="language-text">1 2 3 4 5 6 7
+. . . . . . .
+. . . . . . .
+. . . . . . .
+. Y . . R . .
+R R . . Y Y Y
+R Y . . Y R R
+</code></pre>
+<p>Run <code>.venv/Scripts/python.exe main.py --example</code> to see the same trained network choose at two search depths. A drop counts as one move by either player.</p>
+<ol>
+<li><strong>Rank the moves.</strong> The network suggests which legal columns to try first. The search tries each candidate and assumes the opponent will choose the strongest reply.</li>
+<li><strong>Look four drops ahead.</strong> Red chooses column 1. One line goes <strong>Red 1, Yellow 1, Red 1, Yellow 3</strong>. Nobody has won yet. At this limit the network estimates how good the unfinished board is for Red.</li>
+<li><strong>Look two drops further.</strong> Now Red is stuck. If Red leaves column 4 open, Yellow plays there to complete columns 2–5 along the bottom. If Red blocks in column 4, that disc supports Yellow's winning drop directly above it, completing columns 4–7 on the second row.</li>
+</ol>
+<p>At depth 6, Red plays <strong>column 3</strong> instead. It breaks the bottom-row threat before it forms. I checked every legal opening move on this board with minimax. Column 3 was the only one that avoided a forced loss within six drops. Whether Red can win from there is a separate question.</p>
+<h2>Learning from a heuristic</h2>
+<p>I started with a heuristic player that takes immediate wins, blocks immediate threats, avoids moves that hand the opponent a win on the next turn, and otherwise prefers the center. I used that player as a teacher in two stages.</p>
+<ol>
+<li><strong>Imitation.</strong> I collected board positions and the moves the heuristic would choose. The network learned to predict those moves from the board.</li>
+<li><strong>Reinforcement.</strong> The network played games against the heuristic and updated its move choices from the results. I kept the checkpoint that scored best against the heuristic during evaluation.</li>
+</ol>
+<p>The imitation checkpoint remained the best after reinforcement training. It won 930 of 1,000 games against a random player. Against its heuristic teacher it won 152, drew 687, and lost 161. I learned that a high win rate against a random opponent could tell me very little about how the AI would handle a player who spotted its mistakes.</p>
+<h2>What happened when I gave it a stronger teacher?</h2>
+<p>I built a minimax player that looks ahead four drops, counting both players' moves. It checks for wins and losses and scores unfinished boards by counting open lines of four and discs in the center column. I trained a fresh network to predict the column minimax would pick.</p>
+<p>The network matched its teacher's move on <strong>75.72%</strong> of validation positions. Then it lost 297 of 400 games against the heuristic. I replayed those losses and found that in <strong>239 of them</strong>, the network had a safe move but let the heuristic win on the next drop. Predicting a move correctly most of the time still left room for one mistake to decide a game.</p>
+<p>I added two checks before letting the network choose a column. First, take an immediate win. Second, avoid giving the opponent a winning reply when a safe move exists. I then extended the search to four drops to catch traps that took longer to develop. Finally, I increased the teacher dataset from 2,500 to 3,250 games and selected the network that most often matched minimax's move on validation positions.</p>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th style="text-align: right;">Score vs. original network</th>
+<th style="text-align: right;">Score vs. heuristic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Minimax imitation alone</td>
+<td style="text-align: right;">52.0%</td>
+<td style="text-align: right;">22.1%</td>
+</tr>
+<tr>
+<td>Added immediate wins and safety checks</td>
+<td style="text-align: right;">80.1%</td>
+<td style="text-align: right;">48.0%</td>
+</tr>
+<tr>
+<td>Extended the tactical search to four drops</td>
+<td style="text-align: right;">83.5%</td>
+<td style="text-align: right;">58.9%</td>
+</tr>
+<tr>
+<td>Retrained the network and kept four-drop search</td>
+<td style="text-align: right;">86.0%</td>
+<td style="text-align: right;">65.4%</td>
+</tr>
+</tbody>
+</table>
+<p>Each matchup used 200 four-drop openings, played once as each color. A win earns one point and a draw earns half a point. The original network is the one trained against the heuristic.</p>
+<p>On 5,413 positions from fresh games, the retrained network matched minimax's exact choice <strong>76.69%</strong> of the time, up from <strong>75.13%</strong> for the previous network. I measured that with search switched off. Several columns can be equally good, so I also judge each version by how it plays full games.</p>
+<h2>Teaching the AI to score positions</h2>
+<p>The four-drop search gave every unfinished position at its limit a score of zero. I wanted to know whether the AI could learn to tell a promising board from a dangerous one even when it couldn't yet see a forced win.</p>
+<p>I generated <strong>5,000 games</strong> and recorded <strong>151,863 positions</strong>. I used 3,000 self-play games, 1,000 against an earlier network, 750 against the heuristic, and 250 against random play. I varied the openings and occasionally tried an exploratory move. That carried over a lesson from Xs and Os: weaker players can create positions a strong opponent rarely visits.</p>
+<p>I kept the original move predictor fixed and added a second output to estimate the result for the player about to move. A win was worth +1, a draw 0, and a loss −1. I trained on 4,500 games and held out 500 whole games for validation. The first epoch gave the lowest mean squared error, <strong>0.6288</strong> compared with <strong>0.7510</strong> for always predicting zero. Later epochs got worse, so I kept the first checkpoint.</p>
+<p>I then used the learned estimate at the end of the four-drop search, keeping proven outcomes decisive. Here are the pilot's results over 400 games per opponent, with the same openings and colors swapped.</p>
+<table>
+<thead>
+<tr>
+<th>Opponent</th>
+<th style="text-align: right;">Wins</th>
+<th style="text-align: right;">Draws</th>
+<th style="text-align: right;">Losses</th>
+<th style="text-align: right;">Score</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Earlier four-drop browser network</td>
+<td style="text-align: right;">189</td>
+<td style="text-align: right;">62</td>
+<td style="text-align: right;">149</td>
+<td style="text-align: right;">55.0%</td>
+</tr>
+<tr>
+<td>Heuristic</td>
+<td style="text-align: right;">261</td>
+<td style="text-align: right;">47</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;">71.1%</td>
+</tr>
+<tr>
+<td>Depth-4 minimax</td>
+<td style="text-align: right;">132</td>
+<td style="text-align: right;">33</td>
+<td style="text-align: right;">235</td>
+<td style="text-align: right;">37.1%</td>
+</tr>
+</tbody>
+</table>
+<p>The pilot beat the browser AI overall, but most of its advantage came from playing first. It scored <strong>60.75%</strong> going first and <strong>49.25%</strong> going second against that opponent. I'd like to find out which threats it misses when it's playing second and see whether the advantage holds up on fresh openings.</p>
+<h2>Learning from the 235 losses</h2>
+<p>I replayed all 400 pilot games against depth-4 minimax and examined the 235 losses. In 81 of those losses, a six-drop search found at least one move that could have avoided a forced loss at that point. Escaping a trap still left the AI with the rest of the game to play.</p>
+<p>I used depth-6 minimax as a teacher to score positions from the losing games and added 5,000 more boards. That gave me 25,331 training and validation examples, including 2,469 held out for validation. The model's mean squared error on the teacher's scores fell from 0.6338 to 0.0598. I kept epoch 14 of 15, when validation error was lowest.</p>
+<p>To see what the training alone bought me, I gave both models four drops of search on the same fresh openings. These are <strong>scores</strong>, with half a point for a draw, over 400 games per opponent.</p>
+<table>
+<thead>
+<tr>
+<th>Opponent</th>
+<th style="text-align: right;">Original position model</th>
+<th style="text-align: right;">Retrained position model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Previous four-drop tactical AI</td>
+<td style="text-align: right;">58.13%</td>
+<td style="text-align: right;">60.38%</td>
+</tr>
+<tr>
+<td>Heuristic</td>
+<td style="text-align: right;">71.62%</td>
+<td style="text-align: right;">74.75%</td>
+</tr>
+<tr>
+<td>Depth-4 minimax</td>
+<td style="text-align: right;">40.50%</td>
+<td style="text-align: right;">45.13%</td>
+</tr>
+</tbody>
+</table>
+<h2>How much did two more drops help?</h2>
+<p>I kept the retrained weights fixed and changed only how far the AI looked ahead. Each depth played the same 200 openings as both colors against each opponent. This time I counted <strong>outright wins</strong> divided by all games, including draws.</p>
+<table>
+<thead>
+<tr>
+<th>Opponent</th>
+<th style="text-align: right;">Depth 4 W/D/L</th>
+<th style="text-align: right;">Depth 4 win rate</th>
+<th style="text-align: right;">Depth 6 W/D/L</th>
+<th style="text-align: right;">Depth 6 win rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Previous four-drop tactical AI</td>
+<td style="text-align: right;">218/47/135</td>
+<td style="text-align: right;">54.50%</td>
+<td style="text-align: right;">266/38/96</td>
+<td style="text-align: right;">66.50%</td>
+</tr>
+<tr>
+<td>Heuristic</td>
+<td style="text-align: right;">280/38/82</td>
+<td style="text-align: right;">70.00%</td>
+<td style="text-align: right;">319/35/46</td>
+<td style="text-align: right;">79.75%</td>
+</tr>
+<tr>
+<td>Depth-4 minimax</td>
+<td style="text-align: right;">167/27/206</td>
+<td style="text-align: right;">41.75%</td>
+<td style="text-align: right;">220/39/141</td>
+<td style="text-align: right;">55.00%</td>
+</tr>
+<tr>
+<td><strong>Overall</strong></td>
+<td style="text-align: right;"><strong>665/112/423</strong></td>
+<td style="text-align: right;"><strong>55.42%</strong></td>
+<td style="text-align: right;"><strong>805/112/283</strong></td>
+<td style="text-align: right;"><strong>67.08%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The deeper search won 140 more games out of 1,200. The biggest change came against depth-4 minimax, where the AI went from losing more games than it won to winning 55%. The trade-off was time. In the desktop benchmark, the average move went from 41.5 ms to 261.3 ms.</p>
+<h2>How long does a move take in Firefox?</h2>
+<p>I put the retrained model with six-drop search into the Pygbag build. In one Firefox game the first five decisions took <strong>1.05, 1.21, 1.93, 1.09 and 0.12 seconds</strong>. That's about <strong>1.08 seconds per move</strong> on the test machine. These timings are a small sample and will vary with the board and device.</p>
+<p>I wanted the computer to feel like it was taking a moment to think. The search runs in a background worker while the game waits for both the decision and the two-second timer. A one-second search leaves one second to wait. A search longer than two seconds plays immediately when it finishes. In a separate Firefox test, the discs landed after <strong>2.00, 2.00 and 2.02 seconds</strong>. Rapid clicks during the computer's turn were ignored.</p>
+<h2>Exploring the code</h2>
+<p>Start with <a href="https://github.com/Christy42/Connect4/blob/HEAD/board.py">the board</a> for legal drops and wins, then <a href="https://github.com/Christy42/Connect4/blob/HEAD/minimax.py">minimax</a> for how the search compares replies. <a href="https://github.com/Christy42/Connect4/blob/HEAD/position_pilot.py">PositionPlayer</a> combines the network's move rankings and position estimates with that search.</p>
+<p>For the original heuristic experiment, run <code>python train_connect4.py</code> in the activated environment. It saves a new checkpoint under <code>training_folder</code>. The later pilot and benchmark scripts also use earlier checkpoints and generated datasets that aren't bundled with the playable model. The Firefox version runs separately in the Pygbag build.</p></article></main>
+</body>
+</html>

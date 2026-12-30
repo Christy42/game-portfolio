@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex Atlas README</title>
+  <link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+  <header><nav aria-label="Main"><a href="../../">Game Library</a></nav></header>
+  <main><p><a href="../">Codex Atlas</a></p><article><h1>CodexAtlas</h1>
+<p>CodexAtlas is a turn-based deckbuilding game built in Python with Pygame. Build a deck, choose a route through a branching map, and adapt your tactics to enemy encounters across eight elemental worlds.</p>
+<p>CodexAtlas grew out of games I enjoy and a visit to a museum of Leonardo da Vinci’s inventions in Milan several years ago. I liked the idea of bringing some of the machines and ingenuity I saw there into a deckbuilding game.</p>
+<p>I designed and built the core game systems, including the combat engine, its hooks, and the screen states that coordinate a run. A browser-playable release is planned.</p>
+<p><img alt="Tier 1 sample combat showing the player's hand, two Ashen Spearmen, and a Scorch Hounds pack with its attack intent" src="../../tier-1-sample-combat.png" /></p>
+<!-- TODO: Add the Play in browser link when the site is live. -->
+
+<h2>Code architecture</h2>
+<h3>Game flow and screen states</h3>
+<p>The Pygame loop passes input, updates, and drawing to the game coordinator. The active screen state handles interaction, delegates drawing to its renderer, and can request a transition. The coordinator applies that transition and handles changes that carry across screens. Entry point · Game coordinator · Screen state interface</p>
+<p>A typical path is <strong>Map → Combat → Rewards → Map</strong>. On a win, the coordinator copies the combat results back to the run before opening rewards. A boss win can advance the run to a new map or end the run in victory. The screen flow tests cover these transitions separately from the combat rules. Screen flow tests</p>
+<h3>Combat engine and hooks</h3>
+<p>The combat engine owns rules such as turn order and whether a card can be played. The combat screen translates player input into engine actions, and the renderer displays the fight. The tactical bot uses the same engine, so automated encounters exercise the rules used during play. Combat engine · Combat screen · Combat renderer · Tactical bot</p>
+<p>Cards, statuses, and relics can register hooks that respond to combat events or modify a value as it passes through a shared calculation. For example, the dispatcher can notify effects when a turn starts, and modifiers such as Strength can contribute to damage calculations. This gives new effects a place to live alongside similar mechanics. Tests cover hook dispatch and status stacking and expiry. Hook dispatcher · Dispatcher tests · Status lifecycle tests</p>
+<h2>How I worked with Codex</h2>
+<p>I designed and implemented most of the core architecture myself, using Codex mainly to discuss design choices. For encounter balancing, I set the gameplay targets and gave Codex more latitude on implementation, with lighter review. I used that part of the project to try a more delegated way of working with an AI tool.</p>
+<p>As I added more cards and enemies, I reviewed generated abilities and made corrections before committing. Two examples show what I checked:</p>
+<ul>
+<li><strong>Poison.</strong> I made sure Poison used the existing start-of-turn damage hook and applied damage to the character carrying the status when their turn began. Status implementation</li>
+<li><strong>Temporary Strength.</strong> I made sure cards granted the existing Strength status with its temporary flag. This kept temporary bonuses on the same damage and preview path as other Strength bonuses. Card implementation</li>
+</ul>
+<p>Giving Codex clearer instructions about which hooks and status APIs to reuse could have avoided some of that rework. Reviewing the implementation still mattered because a correct-looking ability could bypass a convention the rest of the combat system relies on.</p>
+<h2>Encounter balancing</h2>
+<p>I wanted the first level to put some pressure on the player over a few turns. I aimed for roughly 5%, 10%, and 20% HP loss in common, elite, and boss fights respectively, favoring the lower end of each range. The tactical bot ran 1,000 seeded battles per lineup at difficulty 0 with a fresh General and the corresponding practice battle deck. Encounter benchmark</p>
+<p>I kept the original targets and used a tolerance of 0.5 percentage points on either side of the HP-loss bands to decide what to retune. After consolidating lineup-specific variants into one base definition per enemy name, I adjusted the opening actions of three outlying lineups and added a Phantom Cavalry unit to the fourth. This let me tune the encounters while keeping enemy base stats consistent.</p>
+<p>In the final run, <strong>30 of 39 Tier 1 lineups and 84 of 104 overall met both original targets</strong>. All 104 lineups fell within the HP-loss tolerance and met their original turn limits. No battles ended in defeat. Benchmark results</p>
+<h2>Tests and repository guide</h2>
+<p>From the repository root, with Pygame installed in your Python environment, run the test suite:</p>
+<pre><code class="language-sh">python -m unittest discover
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Where to look</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Combat rules, hooks, statuses, and bots</td>
+<td>generalcombat/</td>
+</tr>
+<tr>
+<td>Cards, characters, and enemy behavior</td>
+<td>characters/</td>
+</tr>
+<tr>
+<td>Run state, map generation, and room behavior</td>
+<td>game/ and outerworld/</td>
+</tr>
+<tr>
+<td>Pygame rendering and UI</td>
+<td>display/</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>tests/</td>
+</tr>
+</tbody>
+</table>
+<!-- TODO: Add the repository license and any asset credits or attribution required for the public release once confirmed. --></article></main>
+</body>
+</html>

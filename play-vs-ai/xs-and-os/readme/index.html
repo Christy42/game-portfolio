@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xs and Os README</title>
+  <link rel="stylesheet" href="../../../site.css">
+</head>
+<body>
+  <header><nav aria-label="Main"><a href="../../../">Game Library</a></nav></header>
+  <main><p><a href="../">Xs and Os</a></p><article><h1>Xs and Os</h1>
+<p>I built Xs and Os to learn how to create a game AI that improves by playing. I chose a small game so I could inspect the board positions the AI had seen and the moves it had learned to prefer.</p>
+<h2>What I learned</h2>
+<p>My biggest realization was that the AI needed to play opponents of different skill levels. A strong opponent tends to avoid mistakes, so the AI rarely sees the positions those mistakes create. A random opponent opens up a different set of games. It might leave an immediate win open or make a move that changes which threats matter. Seeing those positions gave the AI a chance to learn how to respond when a game took an unexpected turn.</p>
+<h2>How I trained it</h2>
+<p>I used Q-learning, which stores a value for each move the AI has tried from a board position. I trained it through self-play and against a random player. Self-play gave it games against another learning player, while random play broadened the range of positions it encountered. The game saves separate tables for the first and second players in <code>training_folder/q_table.okl1</code> and <code>training_folder/q_table.okl2</code>.</p>
+<h2>Play locally</h2>
+<p>Run <code>python main.py</code> from the project directory using a Python environment with Pygame installed.</p></article></main>
+</body>
+</html>

@@ -39,12 +39,12 @@ async def custom_site():
     # unpack filesystem from compressed archive into work dir
     if platform.window.location.host.find('.itch.zone')>0:
         import zipfile
-        async with platform.fopen("xs-and-os.apk?v=76ed2b271ca2", "rb") as archive:
+        async with platform.fopen("xs-and-os.apk?v=841a1329ad5c", "rb") as archive:
             with zipfile.ZipFile(archive) as zip_ref:
                 zip_ref.extractall(appdir.as_posix())
     else:
         import tarfile
-        async with platform.fopen("xs-and-os.tar.gz?v=01911df53928", "rb") as archive:
+        async with platform.fopen("xs-and-os.tar.gz?v=0dc78f7b30b5", "rb") as archive:
             tar = tarfile.open(fileobj=archive, mode="r:gz")
             tar.extractall(path=appdir.as_posix(), filter='tar')
             tar.close()
@@ -182,7 +182,7 @@ function show_infobox() {
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="viewport" content="height=device-height, initial-scale=1.0">
+    
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes"/>
 
@@ -291,6 +291,24 @@ function show_infobox() {
             width: min(100vw, calc(100dvh * 16 / 9)) !important;
             height: min(100dvh, calc(100vw * 9 / 16)) !important;
             margin: auto;
+            touch-action: manipulation;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        @media (pointer: coarse) and (orientation: portrait) {
+            body::after {
+                content: "Turn sideways for a larger board";
+                position: fixed;
+                inset: auto 0 8dvh;
+                pointer-events: none;
+                text-align: center;
+                font: 16px system-ui, sans-serif;
+                color: white;
+                background: #202128;
+                padding: 10px 0;
+                z-index: 10;
+            }
         }
     </style>
 </head>

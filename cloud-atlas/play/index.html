@@ -182,7 +182,7 @@ function show_infobox() {
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="viewport" content="height=device-height, initial-scale=1.0">
+    
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes"/>
 
@@ -291,6 +291,24 @@ function show_infobox() {
             width: min(100vw, calc(100dvh * 16 / 9)) !important;
             height: min(100dvh, calc(100vw * 9 / 16)) !important;
             margin: auto;
+            touch-action: manipulation;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        @media (pointer: coarse) and (orientation: portrait) {
+            body::after {
+                content: "Turn sideways for a larger board";
+                position: fixed;
+                inset: auto 0 8dvh;
+                pointer-events: none;
+                text-align: center;
+                font: 16px system-ui, sans-serif;
+                color: white;
+                background: #202128;
+                padding: 10px 0;
+                z-index: 10;
+            }
         }
     </style>
 </head>

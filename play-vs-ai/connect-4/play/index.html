@@ -288,8 +288,6 @@ function show_infobox() {
 
     <style>
         #canvas {
-            width: min(100vw, calc(100dvh * 16 / 9)) !important;
-            height: min(100dvh, calc(100vw * 9 / 16)) !important;
             margin: auto;
             touch-action: manipulation;
             -webkit-touch-callout: none;
@@ -314,6 +312,49 @@ function show_infobox() {
 </head>
 
 <body>
+<style>
+  :root { --bar: calc(46px + env(safe-area-inset-top, 0px)); }
+  #game-nav {
+    position: fixed;
+    inset: 0 0 auto;
+    height: var(--bar);
+    padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+    box-sizing: border-box;
+    background: #17191f;
+    color: #fafaf4;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    font: 600 15px system-ui, sans-serif;
+    z-index: 20;
+  }
+  #game-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: #95ebd1;
+    text-decoration: none;
+    justify-self: start;
+    touch-action: manipulation;
+  }
+  #game-nav a:last-child { justify-self: end; }
+  #game-nav a:hover, #game-nav a:focus-visible { text-decoration: underline; }
+  #canvas {
+    top: var(--bar) !important;
+    bottom: 0 !important;
+    width: min(100vw, calc((100dvh - var(--bar)) * 16 / 9)) !important;
+    height: min(calc(100dvh - var(--bar)), calc(100vw * 9 / 16)) !important;
+  }
+  @media (max-width: 380px) {
+    #game-nav { font-size: 13px; padding-inline: 8px; }
+  }
+</style>
+<nav id="game-nav" aria-label="Game navigation">
+  <a href="../../../">&#8592; All games</a>
+  <span>Connect 4</span>
+  <a href="https://github.com/Christy42/Connect4" target="_blank" rel="noopener noreferrer" aria-label="Connect 4 on GitHub (opens in a new tab)">GitHub &#8599;</a>
+</nav>
+
 
     <div id="transfer" align=center>
 <!--        <div class="spinner" id='spinner'></div> -->
